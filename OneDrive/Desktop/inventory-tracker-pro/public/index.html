@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0a1f" />
+  <title>InventoryTracker Pro</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- ════════════════ BACKGROUND DECORATION ════════════════ -->
+  <div class="bg-glow bg-glow--one" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--two" aria-hidden="true"></div>
+
+  <!-- ════════════════ TOAST CONTAINER ════════════════ -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- ════════════════ VIEW: LOGIN ════════════════ -->
+  <section id="loginView" class="view view--center">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand__icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7L12 3L21 7M3 7L12 11M3 7V17L12 21M21 7L12 11M21 7V17L12 21M12 11V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="brand__title">InventoryTracker <span>Pro</span></h1>
+        <p class="brand__subtitle">Secure barcode-driven stock management</p>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" name="username" placeholder="Enter username" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="field__password-wrap">
+            <input type="password" id="loginPassword" name="password" placeholder="Enter password" required autocomplete="current-password" />
+            <button type="button" class="field__toggle-visibility" data-target="loginPassword" aria-label="Toggle password visibility">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="loginError" class="form-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn--primary btn--block" id="loginSubmitBtn">
+          <span class="btn__label">Sign In</span>
+          <span class="btn__spinner" hidden></span>
+        </button>
+      </form>
+
+      <div class="auth-card__hint">
+        <strong>Demo accounts</strong>
+        <span>Owner: admin / admin123 (PIN 1234)</span>
+        <span>Worker: worker1 / worker123</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════ VIEW: ROLE SELECT (post-login) ════════════════ -->
+  <section id="roleSelectView" class="view view--center" hidden>
+    <div class="auth-card auth-card--wide">
+      <div class="role-header">
+        <p class="role-header__greeting">Welcome back,</p>
+        <h2 class="role-header__name" id="welcomeUsername">User</h2>
+      </div>
+
+      <div class="role-grid">
+        <button class="role-card" id="enterWorkerBtn" type="button">
+          <div class="role-card__icon role-card__icon--scan">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M3 7V5a2 2 0 0 1 2-2h2M21 7V5a2 2 0 0 0-2-2h-2M3 17v2a2 2 0 0 0 2 2h2M21 17v2a2 2 0 0 1-2 2h-2M7 12h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Worker Scanner</h3>
+          <p>Checkout mode — scan items to sell</p>
+        </button>
+
+        <button class="role-card" id="enterOwnerBtn" type="button">
+          <div class="role-card__icon role-card__icon--owner">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Owner Dashboard</h3>
+          <p>Requires security PIN to unlock</p>
+        </button>
+      </div>
+
+      <button class="link-btn" id="logoutFromRoleBtn" type="button">Sign out</button>
+    </div>
+  </section>
+
+  <!-- ════════════════ VIEW: OWNER PIN GATE ════════════════ -->
+  <section id="pinGateView" class="view view--center" hidden>
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand__icon brand__icon--lock">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="11" width="16" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V7a4 4 0 1 1 8 0v4" stroke="currentColor" stroke-width="1.7"/></svg>
+        </div>
+        <h1 class="brand__title">Owner Verification</h1>
+        <p class="brand__subtitle">Enter your secondary security PIN to continue</p>
+      </div>
+
+      <form id="pinForm" class="auth-form" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="pinInput">Security PIN</label>
+          <input type="password" id="pinInput" name="pin" inputmode="numeric" placeholder="••••" maxlength="32" required />
+        </div>
+
+        <p id="pinError" class="form-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn--primary btn--block" id="pinSubmitBtn">
+          <span class="btn__label">Unlock Dashboard</span>
+          <span class="btn__spinner" hidden></span>
+        </button>
+        <button type="button" class="btn btn--ghost btn--block" id="pinBackBtn">Back</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ════════════════ VIEW: WORKER SCANNER ════════════════ -->
+  <section id="workerView" class="view" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__icon">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 7L12 3L21 7M3 7L12 11M3 7V17L12 21M21 7L12 11M21 7V17L12 21M12 11V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span>InventoryTracker</span>
+      </div>
+      <div class="topbar__actions">
+        <span class="badge badge--role" id="workerRoleBadge">Worker Mode</span>
+        <button class="icon-btn" id="workerLogoutBtn" type="button" aria-label="Sign out">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="scanner-page">
+      <div class="scanner-page__header">
+        <h2>Checkout Scanner</h2>
+        <p>Point the camera at a barcode to sell an item</p>
+      </div>
+
+      <div class="scanner-frame">
+        <div id="workerReaderViewport" class="scanner-frame__viewport"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--tl"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--tr"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--bl"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--br"></div>
+        <div class="scanner-frame__scanline"></div>
+      </div>
+
+      <div id="scanResultCard" class="scan-result" hidden>
+        <div class="scan-result__icon" id="scanResultIcon"></div>
+        <div class="scan-result__text">
+          <h3 id="scanResultTitle">—</h3>
+          <p id="scanResultSubtitle">—</p>
+        </div>
+      </div>
+
+      <div class="scanner-page__manual">
+        <button class="btn btn--ghost btn--small" id="toggleManualEntryBtn" type="button">
+          Enter barcode manually
+        </button>
+        <form id="manualEntryForm" class="manual-entry-form" hidden>
+          <input type="text" id="manualBarcodeInput" placeholder="Type barcode number…" />
+          <button type="submit" class="btn btn--primary btn--small">Submit</button>
+        </form>
+      </div>
+    </main>
+  </section>
+
+  <!-- ════════════════ VIEW: OWNER DASHBOARD ════════════════ -->
+  <section id="ownerView" class="view" hidden>
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__icon">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 7L12 3L21 7M3 7L12 11M3 7V17L12 21M21 7L12 11M21 7V17L12 21M12 11V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span>InventoryTracker</span>
+      </div>
+
+      <nav class="topbar__tabs" id="ownerTabs">
+        <button class="topbar__tab is-active" data-tab="dashboard" type="button">Dashboard</button>
+        <button class="topbar__tab" data-tab="scan" type="button">Scan / Register</button>
+        <button class="topbar__tab" data-tab="logs" type="button">Activity Logs</button>
+      </nav>
+
+      <div class="topbar__actions">
+        <span class="badge badge--owner">Owner Mode</span>
+        <button class="icon-btn" id="lockOwnerBtn" type="button" aria-label="Lock owner view">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="11" width="16" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V7a4 4 0 1 1 8 0v4" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+        <button class="icon-btn" id="ownerLogoutBtn" type="button" aria-label="Sign out">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── TAB: Dashboard ── -->
+    <main class="dash-page" data-tab-panel="dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-card__label">Total Items</span>
+          <span class="stat-card__value" id="statTotalItems">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Total Units</span>
+          <span class="stat-card__value" id="statTotalUnits">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Inventory Value</span>
+          <span class="stat-card__value" id="statTotalValue">$0</span>
+        </div>
+        <div class="stat-card stat-card--warn">
+          <span class="stat-card__label">Low Stock</span>
+          <span class="stat-card__value" id="statLowStock">0</span>
+        </div>
+        <div class="stat-card stat-card--danger">
+          <span class="stat-card__label">Out of Stock</span>
+          <span class="stat-card__value" id="statOutStock">0</span>
+        </div>
+        <div class="stat-card stat-card--accent">
+          <span class="stat-card__label">Sales Today</span>
+          <span class="stat-card__value" id="statSalesToday">0</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__header">
+          <h2>Master Inventory</h2>
+          <div class="panel__controls">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <input type="text" id="searchInput" placeholder="Search by name or barcode…" />
+            </div>
+            <select id="statusFilter" class="select">
+              <option value="">All Status</option>
+              <option value="out">Out of Stock</option>
+              <option value="low">Low Stock</option>
+              <option value="in">In Stock</option>
+            </select>
+            <button class="btn btn--primary btn--small" id="refreshInventoryBtn" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Barcode</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody">
+              <!-- Rows injected by JS -->
+            </tbody>
+          </table>
+          <div id="inventoryEmptyState" class="empty-state" hidden>
+            <p>No inventory items found.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── TAB: Scan / Register ── -->
+    <main class="dash-page" data-tab-panel="scan" hidden>
+      <div class="scan-mode-switch">
+        <button class="scan-mode-switch__btn is-active" data-mode="register" type="button">Add / Register Mode</button>
+        <button class="scan-mode-switch__btn" data-mode="checkout" type="button">Checkout / Sale Mode</button>
+      </div>
+
+      <div class="scanner-page__header">
+        <h2 id="ownerScanHeading">Register New Product</h2>
+        <p id="ownerScanSubheading">Scan a barcode to link it with product details</p>
+      </div>
+
+      <div class="scanner-frame">
+        <div id="ownerReaderViewport" class="scanner-frame__viewport"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--tl"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--tr"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--bl"></div>
+        <div class="scanner-frame__corner scanner-frame__corner--br"></div>
+        <div class="scanner-frame__scanline"></div>
+      </div>
+
+      <div id="ownerScanResultCard" class="scan-result" hidden>
+        <div class="scan-result__icon" id="ownerScanResultIcon"></div>
+        <div class="scan-result__text">
+          <h3 id="ownerScanResultTitle">—</h3>
+          <p id="ownerScanResultSubtitle">—</p>
+        </div>
+      </div>
+
+      <div class="scanner-page__manual">
+        <button class="btn btn--ghost btn--small" id="ownerToggleManualBtn" type="button">
+          Enter barcode manually
+        </button>
+        <form id="ownerManualForm" class="manual-entry-form" hidden>
+          <input type="text" id="ownerManualBarcodeInput" placeholder="Type barcode number…" />
+          <button type="submit" class="btn btn--primary btn--small">Submit</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- ── TAB: Activity Logs ── -->
+    <main class="dash-page" data-tab-panel="logs" hidden>
+      <div class="panel">
+        <div class="panel__header">
+          <h2>Activity Logs</h2>
+          <button class="btn btn--primary btn--small" id="refreshLogsBtn" type="button">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Action</th>
+                <th>Product</th>
+                <th>Barcode</th>
+                <th>Qty Change</th>
+                <th>By</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+          <div id="logsEmptyState" class="empty-state" hidden>
+            <p>No activity recorded yet.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ════════════════ MODAL: Register Product ════════════════ -->
+  <div id="registerModal" class="modal-overlay" hidden>
+    <div class="modal">
+      <div class="modal__header">
+        <h3>Register New Product</h3>
+        <button class="icon-btn" id="closeRegisterModalBtn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="registerForm" class="modal__body">
+        <div class="field">
+          <label for="regBarcode">Barcode</label>
+          <input type="text" id="regBarcode" name="barcode" readonly />
+        </div>
+        <div class="field">
+          <label for="regProductName">Product Name *</label>
+          <input type="text" id="regProductName" name="productName" placeholder="e.g. Wireless Mouse" required maxlength="200" />
+        </div>
+        <div class="field">
+          <label for="regQuantity">Initial Stock Quantity *</label>
+          <input type="number" id="regQuantity" name="quantity" min="0" max="1000000" placeholder="0" required />
+        </div>
+        <div class="field">
+          <label for="regUnitPrice">Unit Price ($)</label>
+          <input type="number" id="regUnitPrice" name="unitPrice" min="0" step="0.01" placeholder="0.00" />
+        </div>
+        <div class="field">
+          <label for="regDescription">Description</label>
+          <textarea id="regDescription" name="description" rows="3" maxlength="1000" placeholder="Optional notes about this product…"></textarea>
+        </div>
+        <p id="registerError" class="form-error" role="alert" hidden></p>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" id="cancelRegisterBtn">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="submitRegisterBtn">
+            <span class="btn__label">Save Product</span>
+            <span class="btn__spinner" hidden></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ════════════════ MODAL: Edit Product ════════════════ -->
+  <div id="editModal" class="modal-overlay" hidden>
+    <div class="modal">
+      <div class="modal__header">
+        <h3>Edit Product</h3>
+        <button class="icon-btn" id="closeEditModalBtn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="editForm" class="modal__body">
+        <input type="hidden" id="editItemId" name="id" />
+        <div class="field">
+          <label for="editBarcode">Barcode</label>
+          <input type="text" id="editBarcode" readonly />
+        </div>
+        <div class="field">
+          <label for="editProductName">Product Name *</label>
+          <input type="text" id="editProductName" name="productName" required maxlength="200" />
+        </div>
+        <div class="field">
+          <label for="editQuantity">Stock Quantity *</label>
+          <input type="number" id="editQuantity" name="quantity" min="0" max="1000000" required />
+        </div>
+        <div class="field">
+          <label for="editUnitPrice">Unit Price ($)</label>
+          <input type="number" id="editUnitPrice" name="unitPrice" min="0" step="0.01" />
+        </div>
+        <div class="field">
+          <label for="editDescription">Description</label>
+          <textarea id="editDescription" name="description" rows="3" maxlength="1000"></textarea>
+        </div>
+        <p id="editError" class="form-error" role="alert" hidden></p>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--danger" id="deleteItemBtn">Delete</button>
+          <button type="button" class="btn btn--ghost" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="submitEditBtn">
+            <span class="btn__label">Save Changes</span>
+            <span class="btn__spinner" hidden></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ════════════════ MODAL: Confirm Delete ════════════════ -->
+  <div id="confirmModal" class="modal-overlay" hidden>
+    <div class="modal modal--small">
+      <div class="modal__header">
+        <h3>Confirm Deletion</h3>
+      </div>
+      <div class="modal__body">
+        <p id="confirmModalText">Are you sure you want to delete this item? This cannot be undone.</p>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--ghost" id="confirmCancelBtn">Cancel</button>
+          <button type="button" class="btn btn--danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

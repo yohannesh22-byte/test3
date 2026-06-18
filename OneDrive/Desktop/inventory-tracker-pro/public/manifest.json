@@ -1,0 +1,18 @@
+{
+  "name": "InventoryTracker Pro",
+  "short_name": "InvTracker",
+  "description": "Secure barcode-driven inventory management with real-time SMS alerts",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0715",
+  "theme_color": "#0f0a1f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
