@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Inventory tracker with barcode scanning, checkout alerts, and owner dashboard." />
+  <title>Inventory Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Scanner (default view) -->
+    <section id="scannerView" class="view active">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-icon">📦</span>
+          <span class="brand-name">Inventory</span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="ownerAccessBtn">Owner</button>
+      </header>
+
+      <main class="scanner-main">
+        <div class="mode-toggle" role="tablist">
+          <button type="button" class="mode-btn active" data-mode="checkout" role="tab">Check Out</button>
+          <button type="button" class="mode-btn" data-mode="add" role="tab">Add Item</button>
+        </div>
+
+        <div id="reader" class="camera-frame"></div>
+        <p class="scan-hint" id="scanHint">Point camera at a barcode or QR code to check out an item.</p>
+        <div class="scan-status" id="scanStatus" aria-live="polite"></div>
+
+        <div class="manual-entry">
+          <label for="manualBarcode">Or enter code manually</label>
+          <div class="manual-row">
+            <input type="text" id="manualBarcode" placeholder="Barcode / QR value" autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="manualSubmit">Go</button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- Owner dashboard -->
+    <section id="ownerView" class="view">
+      <header class="top-bar">
+        <button type="button" class="btn btn-ghost" id="backToScannerBtn">← Scanner</button>
+        <h1>Owner Dashboard</h1>
+        <button type="button" class="btn btn-ghost" id="settingsBtn">Settings</button>
+      </header>
+
+      <main class="owner-main">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total SKUs</span>
+            <span class="stat-value" id="statTotalSkus">0</span>
+          </div>
+          <div class="stat-card stat-success">
+            <span class="stat-label">In Stock</span>
+            <span class="stat-value" id="statInStock">0</span>
+          </div>
+          <div class="stat-card stat-warn">
+            <span class="stat-label">Low Stock</span>
+            <span class="stat-value" id="statLowStock">0</span>
+          </div>
+          <div class="stat-card stat-danger">
+            <span class="stat-label">Out of Stock</span>
+            <span class="stat-value" id="statOutStock">0</span>
+          </div>
+          <div class="stat-card stat-accent">
+            <span class="stat-label">Total Units</span>
+            <span class="stat-value" id="statTotalUnits">0</span>
+          </div>
+          <div class="stat-card stat-accent">
+            <span class="stat-label">Checkouts Today</span>
+            <span class="stat-value" id="statCheckoutsToday">0</span>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Stock Overview</h2>
+            </div>
+            <div class="stock-bars" id="stockBars"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Active Sessions</h2>
+            </div>
+            <ul class="session-list" id="sessionList"></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Inventory</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Barcode</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Qty</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Recent Sales</h2>
+            </div>
+            <ul class="activity-list" id="salesList"></ul>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Activity Log</h2>
+            </div>
+            <ul class="activity-list" id="activityList"></ul>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- Settings -->
+    <section id="settingsView" class="view">
+      <header class="top-bar">
+        <button type="button" class="btn btn-ghost" id="backToOwnerBtn">← Dashboard</button>
+        <h1>Settings</h1>
+        <span class="spacer"></span>
+      </header>
+
+      <main class="settings-main">
+        <form id="settingsForm" class="settings-form">
+          <fieldset class="settings-group">
+            <legend>Notifications</legend>
+            <div class="form-field">
+              <label for="notifyEmail">Owner notification email</label>
+              <input type="email" id="notifyEmail" placeholder="owner@example.com" />
+              <small>Checkout alerts are sent to this address (works great with phone email-to-SMS).</small>
+            </div>
+            <div class="form-field">
+              <label for="emailjsPublicKey">EmailJS public key</label>
+              <input type="text" id="emailjsPublicKey" placeholder="Your EmailJS public key" />
+            </div>
+            <div class="form-field">
+              <label for="emailjsServiceId">EmailJS service ID</label>
+              <input type="text" id="emailjsServiceId" placeholder="service_xxxxxxx" />
+            </div>
+            <div class="form-field">
+              <label for="emailjsTemplateId">EmailJS template ID</label>
+              <input type="text" id="emailjsTemplateId" placeholder="template_xxxxxxx" />
+            </div>
+            <p class="help-text">
+              Free email delivery via <a href="https://www.emailjs.com/" target="_blank" rel="noopener">EmailJS</a>.
+              Create a template with variables: <code>{{to_email}}</code>, <code>{{subject}}</code>, <code>{{message}}</code>.
+              See <a href="EMAILJS_SETUP.md" target="_blank" rel="noopener">EMAILJS_SETUP.md</a> for a step-by-step Gmail guide.
+            </p>
+            <button type="button" class="btn btn-ghost" id="testEmailBtn">Send Test Notification</button>
+            <span class="status-msg" id="testEmailStatus"></span>
+          </fieldset>
+
+          <fieldset class="settings-group">
+            <legend>Security</legend>
+            <div class="form-field">
+              <label for="currentPin">Current PIN</label>
+              <input type="password" id="currentPin" inputmode="numeric" autocomplete="off" />
+            </div>
+            <div class="form-field">
+              <label for="newPin">New PIN</label>
+              <input type="password" id="newPin" inputmode="numeric" autocomplete="off" />
+            </div>
+            <div class="form-field">
+              <label for="confirmPin">Confirm new PIN</label>
+              <input type="password" id="confirmPin" inputmode="numeric" autocomplete="off" />
+            </div>
+          </fieldset>
+
+          <fieldset class="settings-group">
+            <legend>Appearance</legend>
+            <div class="form-field">
+              <label for="colorScheme">Color scheme</label>
+              <select id="colorScheme">
+                <option value="purple">Purple Night</option>
+                <option value="ocean">Ocean Blue</option>
+                <option value="forest">Forest Green</option>
+                <option value="sunset">Sunset Orange</option>
+                <option value="slate">Slate Light</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <fieldset class="settings-group">
+            <legend>Inventory</legend>
+            <div class="form-field">
+              <label for="lowStockThreshold">Low stock threshold</label>
+              <input type="number" id="lowStockThreshold" min="1" max="100" value="5" />
+            </div>
+            <button type="button" class="btn btn-danger-outline" id="exportDataBtn">Export Data (JSON)</button>
+            <button type="button" class="btn btn-danger-outline" id="clearDataBtn">Clear All Data</button>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <span class="status-msg" id="settingsStatus"></span>
+          </div>
+        </form>
+      </main>
+    </section>
+  </div>
+
+  <!-- PIN modal -->
+  <div class="modal-backdrop hidden" id="pinModal">
+    <div class="modal">
+      <h2>Owner Access</h2>
+      <p>Enter your PIN to unlock the dashboard.</p>
+      <form id="pinForm">
+        <input type="password" id="pinInput" inputmode="numeric" placeholder="PIN" autocomplete="off" required />
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="pinCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Unlock</button>
+        </div>
+        <p class="status-msg error" id="pinError"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add item modal -->
+  <div class="modal-backdrop hidden" id="addItemModal">
+    <div class="modal modal-wide">
+      <h2>Add to Inventory</h2>
+      <form id="addItemForm">
+        <div class="form-field">
+          <label for="itemBarcode">Barcode / QR Code</label>
+          <input type="text" id="itemBarcode" required readonly />
+        </div>
+        <div class="form-field">
+          <label for="itemName">Product Name</label>
+          <input type="text" id="itemName" required placeholder="e.g. HDMI Cable" />
+        </div>
+        <div class="form-field">
+          <label for="itemCategory">Category</label>
+          <input type="text" id="itemCategory" placeholder="e.g. Electronics" />
+        </div>
+        <div class="form-field">
+          <label for="itemDescription">Description</label>
+          <textarea id="itemDescription" rows="2" placeholder="Optional details"></textarea>
+        </div>
+        <div class="form-field">
+          <label for="itemQuantity">Initial Quantity</label>
+          <input type="number" id="itemQuantity" min="0" value="1" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="addItemCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Item</button>
+        </div>
+        <p class="status-msg" id="addItemStatus"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
